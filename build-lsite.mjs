@@ -143,5 +143,13 @@ function fingerprint(directory) {
   const actualFingerprint = fingerprint(output);
   const reviewedFingerprint = '3b9aca84e7d7ff060ca1186b6f5cc2886b1d08a87446877c3dadfcf7061eeb49';
   if (!localSource && actualFingerprint !== reviewedFingerprint) throw new Error(`Game assets differ from the reviewed build of ${revision}: ${actualFingerprint}`);
-  console.log(`Prepared the static browser build of ${revision} (${actualFingerprint}).`);
+  edit('polytrack_062_patch.js', js => {
+    js = replaceRequired(js, 'let localInsights=null,workerUsageCounters=null;', 'let localInsights=null;');
+    js = replaceRequired(js, /^        if\(window\.__polytrackAnalyticsAllowed===true\)void import\('\.\/tools\/usage-analytics\.mjs[^\r\n]+\r?\n/m, '');
+    js = replaceRequired(js, /try\{workerUsageCounters\?\.observe\(url,status\);\}catch\{\}/, '');
+    return replaceRequired(js, /^        void import\('\.\/tools\/control-usage\.mjs[^\r\n]+\r?\n/m, '');
+  });
+  rmSync(join(output, 'tools', 'usage-analytics.mjs'));
+  rmSync(join(output, 'tools', 'control-usage.mjs'));
+  console.log(`Prepared the static browser build of ${revision} (${fingerprint(output)}).`);
 }
